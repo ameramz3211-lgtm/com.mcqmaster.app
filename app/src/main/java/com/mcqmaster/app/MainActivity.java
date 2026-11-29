@@ -13,22 +13,29 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
-/** Shows the MCQ Master web app, bundled in assets/www, full screen and fully offline. */
+/** Shows the MCQ Master web app, bundled in assets/www. Quizzes work offline; ads need the internet. */
 public class MainActivity extends Activity {
     private static final String START = "file:///android_asset/www/index.html";
     private WebView web;
+    private Ads ads;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FrameLayout root = new FrameLayout(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFFE9485A);
         web = new WebView(this);
         web.setBackgroundColor(0xFFFFF3F1);
-        root.addView(web, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        FrameLayout bannerBox = new FrameLayout(this);
+        bannerBox.setBackgroundColor(0xFFFFF3F1);
+        bannerBox.setVisibility(View.GONE);
+        root.addView(bannerBox, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // Keep the app clear of the status bar, navigation bar and camera cutout (edge-to-edge on Android 15+).
         root.setOnApplyWindowInsetsListener((View v, WindowInsets insets) -> {
@@ -63,8 +70,12 @@ public class MainActivity extends Activity {
             }
         });
 
+        ads = new Ads(this, web, bannerBox);
+        web.addJavascriptInterface(ads, "MCQAds");
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START);
+        ads.begin();
     }
 
     @Override
@@ -74,10 +85,10 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { web.onPause(); super.onPause(); }
+    protected void onPause() { ads.onPause(); web.onPause(); super.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); web.onResume(); ads.onResume(); }
 
     @Override
     @SuppressWarnings("deprecation")
@@ -87,5 +98,5 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    protected void onDestroy() { ads.onDestroy(); web.destroy(); super.onDestroy(); }
 }

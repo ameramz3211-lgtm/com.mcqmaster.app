@@ -1953,7 +1953,7 @@ $('#navT').innerHTML=NAV.map(n=>`<button class="nv" data-v="${n[0]}">${ic(n[2])}
 $('#navS').innerHTML=NAV.map(n=>`<button class="nv" data-v="${n[0]}">${ic(n[2])}<span>${n[1]}</span></button>`).join('');
 
 const MENU=[['profile','My profile','Name, subjects and daily goal','iq','#E9485A'],['levels','Level journey','120 levels, harder and faster','trophy','#c9a23f'],['daily','Daily challenge','10 new questions every day','star','#1f6bff'],['practice','Practice','Answer and learn instantly','target','#1f6bff'],['exam','Exam mode','Timed paper with negative marking','clip','#f04438'],['blitz','Blitz','15 seconds a question','bolt','#ffb300'],['mistakes','Fix my mistakes','Redo questions you got wrong','redo','#ef8a00'],['book','Bookmarks','Questions you saved','book','#0e9f8f'],['bank','Question bank','Add or import questions','bank','#4d5bff'],['stats','Progress','Badges, history, accuracy','stats','#1fb24a'],['help','How to use','Quick guide','iq','#6b5bd6']];
-function openMenu(){$('#menuList').innerHTML=MENU.map(m=>`<button class="mi" data-act="${m[0]}" style="--c:${m[4]}"><span class="ic">${ic(m[3])}</span><span>${m[1]}<small>${m[2]}</small></span></button>`).join('');renderBgSw();$('#mFs').value=S.fs||'n';$('#mVib').checked=S.vib!==false;$('#mSnd').checked=S.sound;$('#mVol').value=S.vol??70;$('#mN').value=S.cfg.n;$('#menu').hidden=false;$('#menuX').focus()}
+function openMenu(){$('#menuList').innerHTML=(window.MCQAds&&MCQAds.privacyRequired()?MENU.concat([['adprivacy','Ad privacy choices','Change your ad consent','lock','#6b5462']]):MENU).map(m=>`<button class="mi" data-act="${m[0]}" style="--c:${m[4]}"><span class="ic">${ic(m[3])}</span><span>${m[1]}<small>${m[2]}</small></span></button>`).join('');renderBgSw();$('#mFs').value=S.fs||'n';$('#mVib').checked=S.vib!==false;$('#mSnd').checked=S.sound;$('#mVol').value=S.vol??70;$('#mN').value=S.cfg.n;$('#menu').hidden=false;$('#menuX').focus()}
 const closeMenu=()=>{$('#menu').hidden=true};
 function owl(mood){const happy=mood==='happy',sad=mood==='sad';return `<svg viewBox="0 0 120 120" class="owl ${mood||''}" aria-hidden="true"><defs><linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd3c0"/><stop offset="1" stop-color="#14857a"/></linearGradient></defs>
 <ellipse cx="60" cy="112" rx="30" ry="5" fill="rgba(30,27,75,.15)"/>
@@ -1972,7 +1972,7 @@ const BGS=[['sunset','Sunset','linear-gradient(150deg,#F2545B,#E8467C,#C2368F)']
 function applyBg(){if(!S.bg||S.bg==='aurora'&&!S.bgPicked)S.bg='sunset';const b=S.bg;document.body.dataset.bg=b;if(b==='night')document.documentElement.dataset.theme='dark';else if(document.documentElement.dataset.theme==='dark'&&S.bgForcedDark)document.documentElement.removeAttribute('data-theme');S.bgForcedDark=b==='night'}
 function renderBgSw(){$('#bgSw').innerHTML=BGS.map(b=>`<button class="sw-b" data-bg="${b[0]}" title="${b[1]}" aria-label="${b[1]} background" aria-pressed="${(S.bg||'sunset')===b[0]}" style="background:${b[2]}"></button>`).join('')}
 function startMistakes(){const n=anyQ().filter(q=>S.wrong[q.id]).length;if(!n){dialog('No mistakes yet','Questions you answer wrong or skip are saved here automatically. Take a quick quiz first, then come back to fix them.',[['Later',null,'g'],['Start a 10-question quiz',()=>start({...S.cfg,mode:'practice',n:'10',cats:S.cfg.cats.length?S.cfg.cats:SUBJ})]]);return}start({...S.cfg,mode:'mistakes',n:'all'})}
-function menuAct(a){closeMenu();if(Q&&!Q.end&&!$('#v-quiz').hidden)return;
+function menuAct(a){closeMenu();if(a==='adprivacy'){try{MCQAds.privacyOptions()}catch(e){}return}if(Q&&!Q.end&&!$('#v-quiz').hidden)return;
  if(a==='daily')start({mode:'daily'});
  else if(a==='mistakes')startMistakes();
  else if(['practice','exam','blitz','book'].includes(a)){S.cfg.mode=a;save();show('home');setTimeout(()=>$('#modes').scrollIntoView({behavior:'smooth',block:'start'}),50)}
@@ -2021,7 +2021,7 @@ function openOnb(){$('#onbOwl').innerHTML=owl('happy');$('#onbName').value=S.nam
  $('#onb').hidden=false;setTimeout(()=>$('#onbName').focus(),50)}
 function celebrate(title,text,mood){if(window.__noCele)return;$('#celeOwl').innerHTML=owl(mood||'happy');$('#celeT').textContent=title;$('#celeP').textContent=text;$('#cele').hidden=false;confetti();sfx('unlock')}
 function renderTop(){const L=level(),lo=(L-1)**2*60,hi=L*L*60;$('#lvT').textContent='Rank '+L;$('#lvS').textContent=`${(hi-S.xp).toLocaleString()} XP to rank ${L+1}`;$('#lvB').style.width=pct(S.xp-lo,hi-lo)+'%';$('#pXp').textContent=S.xp.toLocaleString();$$('.mXp').forEach(e=>e.textContent='★ '+S.xp.toLocaleString()+' XP');$$('.mStr').forEach(e=>e.innerHTML='<svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg>'+streak());$('#pStr').textContent=streak()}
-function show(v){['home','levels','quiz','result','bank','stats'].forEach(k=>$('#v-'+k).hidden=k!==v);document.body.classList.toggle('focus',v==='quiz');const nv=v==='quiz'||v==='result'?(Q&&Q.mode==='level'?'levels':'home'):v;$$('.nv').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===nv)));if(v!=='quiz')$('#fb').hidden=true;if(v==='home')renderHome();if(v==='bank')renderBank();if(v==='levels')renderLevels();if(v==='stats')renderStats();renderTop();window.scrollTo(0,0)}
+function show(v){try{window.MCQAds&&MCQAds.view(v)}catch(e){}['home','levels','quiz','result','bank','stats'].forEach(k=>$('#v-'+k).hidden=k!==v);document.body.classList.toggle('focus',v==='quiz');const nv=v==='quiz'||v==='result'?(Q&&Q.mode==='level'?'levels':'home'):v;$$('.nv').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===nv)));if(v!=='quiz')$('#fb').hidden=true;if(v==='home')renderHome();if(v==='bank')renderBank();if(v==='levels')renderLevels();if(v==='stats')renderStats();renderTop();window.scrollTo(0,0)}
 function poolFor(c){if(c.mode==='mistakes')return anyQ().filter(q=>S.wrong[q.id]);if(c.mode==='book')return anyQ().filter(q=>S.book.includes(q.id));return allQ().filter(q=>c.cats.includes(q.c))}
 function renderHome(){const c=S.cfg;
  {const nm=(S.name||'').trim();$('#hiName').textContent=nm?`Assalam-o-Alaikum, ${nm}!`:'Assalam-o-Alaikum!';const g=S.goal||30,td=S.days[today()]||0;$('#hgFill').style.width=Math.min(100,pct(td,g))+'%';$('#hgTxt').textContent=td>=g?`Daily goal done: ${td} questions today`:`${td} of ${g} questions today`}
@@ -2078,7 +2078,7 @@ const QK='mcqmaster.q';
 function saveQ(){try{if(Q&&!Q.end){Q.elapsed=Date.now()-Q.t0;localStorage.setItem(QK,JSON.stringify(Q))}else localStorage.removeItem(QK)}catch(e){}}
 function dropQ(){try{localStorage.removeItem(QK)}catch(e){}}
 function go(i){if(!Q||i<0||i>=Q.items.length)return;const now=Date.now();Q.items[Q.i].t+=now-Q.qt0;Q.qt0=now;Q.i=i;renderQ()}
-function next(){if(!Q||Q.end)return;if(Q.mode==='level'&&Q.hearts<=0){finish();return}if(Q.i<Q.items.length-1)go(Q.i+1);else if(Q.mode==='exam')askSubmit();else finish()}
+function next(){if(!Q||Q.end)return;if(Q.mode==='level'&&Q.hearts<=0){if(!Q.revived&&Q.i<Q.items.length-1&&window.MCQAds&&MCQAds.rewardedReady()){dialog('Out of hearts','Watch a short video to get 3 hearts back and keep playing this level.',[['End level',finish,'g'],['Watch video',()=>{Q.revived=true;window.__adReward=ok=>{window.__adReward=null;if(ok&&Q&&!Q.end){Q.hearts+=3;next()}else finish()};MCQAds.showRewarded()}]]);return}finish();return}if(Q.i<Q.items.length-1)go(Q.i+1);else if(Q.mode==='exam')askSubmit();else finish()}
 function renderQ(){
  const it=Q.items[Q.i],q=it.q,n=Q.items.length,exam=Q.mode==='exam',study=Q.mode==='study',fb=!exam&&!study,last=Q.i===n-1;saveQ();
  $('#qwrap').classList.toggle('solo',!exam);$('#pal').hidden=!exam;
@@ -2114,7 +2114,7 @@ function tick(){if(!Q||Q.end||$('#v-quiz').hidden)return;const now=Date.now(),el
  else{el.textContent=fmt(now-Q.t0);w.classList.remove('warn')}}
 const timerId=setInterval(tick,250);
 function askSubmit(){const un=Q.items.filter(x=>x.pick===null).length,mk=Q.items.filter(x=>x.mark).length;dialog('Submit paper?',`${un} unanswered and ${mk} marked for review. You cannot change answers after submitting.`,[['Keep working',null,'g'],['Submit',finish]])}
-function finish(){if(!Q||Q.end)return;dropQ();const now=Date.now();Q.items[Q.i].t+=now-Q.qt0;Q.end=true;if(Q.mode==='level')Q.items=Q.items.slice(0,Q.i+1);
+function finish(){if(!Q||Q.end)return;try{window.MCQAds&&MCQAds.quizDone()}catch(e){}dropQ();const now=Date.now();Q.items[Q.i].t+=now-Q.qt0;Q.end=true;if(Q.mode==='level')Q.items=Q.items.slice(0,Q.i+1);
  let c=0,w=0,s=0;const cats={};
  Q.items.forEach(x=>{const q=x.q,k=q.c;cats[k]=cats[k]||{c:0,n:0};cats[k].n++;S.cat[k]=S.cat[k]||{c:0,n:0};
   if(x.pick===null){s++;S.wrong[q.id]=S.wrong[q.id]||1;keepG(q);return}S.cat[k].n++;
