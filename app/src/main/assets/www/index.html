@@ -774,6 +774,7 @@ h1{background:linear-gradient(90deg,light-dark(#241B2F,#F4EEF6),light-dark(#C236
     <div class="card statc" id="statc"></div>
   </div>
   <div class="resume card" id="resume" hidden></div>
+  <div class="card" id="freeXp" hidden style="display:flex;align-items:center;gap:14px;padding:14px 18px"><span style="font-size:26px;line-height:1;color:var(--pri)">&#9654;</span><div style="flex:1;min-width:0"><b style="font-weight:800">Free 50 XP</b><div class="mute" style="font-size:13px;font-weight:600" id="freeXpS">Watch a short video</div></div><button class="btn" id="freeXpB" type="button">Watch</button></div>
   <div class="today card" id="today"></div>
   <div class="sech"><h2>Choose a mode</h2></div>
   <div class="modes" id="modes"></div>
@@ -2023,7 +2024,12 @@ function celebrate(title,text,mood){if(window.__noCele)return;$('#celeOwl').inne
 function renderTop(){const L=level(),lo=(L-1)**2*60,hi=L*L*60;$('#lvT').textContent='Rank '+L;$('#lvS').textContent=`${(hi-S.xp).toLocaleString()} XP to rank ${L+1}`;$('#lvB').style.width=pct(S.xp-lo,hi-lo)+'%';$('#pXp').textContent=S.xp.toLocaleString();$$('.mXp').forEach(e=>e.textContent='★ '+S.xp.toLocaleString()+' XP');$$('.mStr').forEach(e=>e.innerHTML='<svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg>'+streak());$('#pStr').textContent=streak()}
 function show(v){try{window.MCQAds&&MCQAds.view(v)}catch(e){}['home','levels','quiz','result','bank','stats'].forEach(k=>$('#v-'+k).hidden=k!==v);document.body.classList.toggle('focus',v==='quiz');const nv=v==='quiz'||v==='result'?(Q&&Q.mode==='level'?'levels':'home'):v;$$('.nv').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===nv)));if(v!=='quiz')$('#fb').hidden=true;if(v==='home')renderHome();if(v==='bank')renderBank();if(v==='levels')renderLevels();if(v==='stats')renderStats();renderTop();window.scrollTo(0,0)}
 function poolFor(c){if(c.mode==='mistakes')return anyQ().filter(q=>S.wrong[q.id]);if(c.mode==='book')return anyQ().filter(q=>S.book.includes(q.id));return allQ().filter(q=>c.cats.includes(q.c))}
-function renderHome(){const c=S.cfg;
+const FREEXP_MAX=10;
+function freeXpLeft(){const d=today();if(!S.fx||S.fx.d!==d)S.fx={d,n:0};return FREEXP_MAX-S.fx.n}
+function updFreeXp(){const el=$('#freeXp');if(!el)return;const ok=!!(window.MCQAds&&MCQAds.rewardedReady())&&freeXpLeft()>0;el.hidden=!ok;if(ok)el.style.display='flex';else el.style.display='none';$('#freeXpS').textContent=`Watch a short video · ${freeXpLeft()} left today`}
+window.__adsReady=()=>{try{updFreeXp()}catch(e){}};
+function watchFreeXp(){if(!(window.MCQAds&&MCQAds.rewardedReady()))return;window.__adReward=ok=>{window.__adReward=null;if(ok){freeXpLeft();S.fx.n++;S.xp+=50;save();toast('+50 XP added');renderTop()}else toast('Video not finished, no XP this time');updFreeXp()};MCQAds.showRewarded()}
+function renderHome(){const c=S.cfg;setTimeout(updFreeXp,0);
  {const nm=(S.name||'').trim();$('#hiName').textContent=nm?`Assalam-o-Alaikum, ${nm}!`:'Assalam-o-Alaikum!';const g=S.goal||30,td=S.days[today()]||0;$('#hgFill').style.width=Math.min(100,pct(td,g))+'%';$('#hgTxt').textContent=td>=g?`Daily goal done: ${td} questions today`:`${td} of ${g} questions today`}
  $('#mascot').innerHTML=owl(S.hist.length&&pct(S.hist[S.hist.length-1].c,S.hist[S.hist.length-1].n)>=60?'happy':'');$('#hiBub').textContent=S.hist.length?(streak()>1?`${streak()} days in a row!`:'Welcome back!'):'Ready to learn?';
  const st=streak();$('#hiSub').textContent=st>1?`${st}-day streak. Keep it going today.`:S.hist.length?'Welcome back. Pick up where you left off.':'Pick your subjects and start practising.';
@@ -2201,7 +2207,7 @@ $('#onb').addEventListener('click',e=>{const x=e.target.closest('[data-osub],[da
 $('#onbGo').onclick=()=>{S.name=$('#onbName').value.trim().slice(0,30);const subs=$$('#onbExam [aria-pressed=true]').map(b=>b.dataset.osub),g=document.querySelector('#onbGoal [aria-pressed=true]');if(subs.length)S.cfg.cats=subs;delete S.exam;S.goal=g?+g.dataset.goal:30;S.onboarded=1;save();$('#onb').hidden=true;renderHome();toast(S.name?`Welcome, ${S.name}!`:'Welcome!')};
 $('#onbSkip').onclick=()=>{S.onboarded=1;save();$('#onb').hidden=true};
 $('#onbName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#onbGo').click()});
-$('#celeOk').onclick=()=>{$('#cele').hidden=true};$('#menu').addEventListener('click',e=>{if(e.target.id==='menu')closeMenu()});
+$('#celeOk').onclick=()=>{$('#cele').hidden=true};$('#freeXpB').onclick=()=>{sfx('tap');watchFreeXp()};$('#menu').addEventListener('click',e=>{if(e.target.id==='menu')closeMenu()});
 $('#mSnd').addEventListener('change',e=>{S.sound=e.target.checked;save();if(S.sound)sfx('ok')});
 $('#mVol').addEventListener('change',e=>{S.vol=+e.target.value;save();sfx('ok')});
 $('#mN').addEventListener('change',e=>{S.cfg.n=e.target.value;save();if(!$('#v-home').hidden)renderHome()});

@@ -27,8 +27,9 @@ import com.google.android.ump.UserMessagingPlatform;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * AdMob for MCQ Master: a banner on the home screen only, a full-screen ad after every
- * third finished quiz, and an optional rewarded video that gives 3 hearts back in a level.
+ * AdMob for MCQ Master: a banner on the home, levels, questions and progress screens (never
+ * during a quiz), a full-screen ad after every second finished quiz, and rewarded videos the
+ * user chooses to watch: 50 free XP on the home screen, or 3 hearts back in a level.
  * Ads are asked for only after Google's consent form (UMP) allows it. Debug builds use
  * Google's test ad units so the developer never clicks real ads.
  */
@@ -37,7 +38,7 @@ final class Ads {
     private static final String BANNER = TEST ? "ca-app-pub-3940256099942544/9214589741" : "ca-app-pub-6792852084894242/3085576643";
     private static final String INTERSTITIAL = TEST ? "ca-app-pub-3940256099942544/1033173712" : "ca-app-pub-6792852084894242/9288343719";
     private static final String REWARDED = TEST ? "ca-app-pub-3940256099942544/5224354917" : "ca-app-pub-6792852084894242/6688558540";
-    private static final int QUIZZES_PER_INTERSTITIAL = 3;
+    private static final int QUIZZES_PER_INTERSTITIAL = 2;
 
     private final Activity act;
     private final WebView web;
@@ -50,7 +51,7 @@ final class Ads {
     private RewardedAd rewarded;
     private volatile boolean rewardedLoaded = false;
     private volatile boolean privacyRequired = false;
-    private boolean onHome = true;
+    private boolean showBanner = true;
     private int quizzesDone = 0;
 
     Ads(Activity act, WebView web, FrameLayout bannerBox) {
@@ -90,7 +91,7 @@ final class Ads {
         bannerBox.removeAllViews();
         bannerBox.addView(banner);
         banner.loadAd(new AdRequest.Builder().build());
-        bannerBox.setVisibility(onHome ? View.VISIBLE : View.GONE);
+        bannerBox.setVisibility(showBanner ? View.VISIBLE : View.GONE);
     }
 
     private void loadInterstitial() {
@@ -102,7 +103,10 @@ final class Ads {
 
     private void loadRewarded() {
         RewardedAd.load(act, REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
-            @Override public void onAdLoaded(@NonNull RewardedAd ad) { rewarded = ad; rewardedLoaded = true; }
+            @Override public void onAdLoaded(@NonNull RewardedAd ad) {
+                rewarded = ad; rewardedLoaded = true;
+                web.evaluateJavascript("window.__adsReady&&window.__adsReady()", null);
+            }
             @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { rewarded = null; rewardedLoaded = false; }
         });
     }
@@ -117,12 +121,12 @@ final class Ads {
 
     // ---- Called from the page (window.MCQAds) ----
 
-    /** The page switched screens: the banner shows on the home screen only. */
+    /** The page switched screens: no banner while a quiz or its result is on screen. */
     @JavascriptInterface
     public void view(String name) {
         act.runOnUiThread(() -> {
-            onHome = "home".equals(name);
-            bannerBox.setVisibility(onHome && banner != null ? View.VISIBLE : View.GONE);
+            showBanner = !"quiz".equals(name) && !"result".equals(name);
+            bannerBox.setVisibility(showBanner && banner != null ? View.VISIBLE : View.GONE);
         });
     }
 
